@@ -21,6 +21,9 @@ const registerUser = asyncHandler( async (req,res) => {
     const {fullName,email,username,password }=req.body
     console.log("email: ",email);
 
+    const avatarLocalPath = req.files?.path;
+    const coverImageLocalPath = req.files?.path;
+
     // if(fullName == ""){
     //     throw new ApiError(400,"fullname is required")
     // }
@@ -32,7 +35,7 @@ const registerUser = asyncHandler( async (req,res) => {
         throw new ApiError(400,"all fields are required")
     }
 
-    const existedUser=User.findOne({
+    const existedUser=await User.findOne({
         $or:[{ username },{ email }]
     })
 
@@ -41,30 +44,35 @@ const registerUser = asyncHandler( async (req,res) => {
     }
 
     // now multer gves u file ka access
-    const avatarLocalPath=req.files?.avatar[0]?.path;
-    const coverImageLocalPath=req.files?.coverImage[0]?.path;
 
-    if(!avatarLocalPath){
-        throw new ApiError(400,"Avatar file is required")
+// Multer gives access to uploaded files
+
+// Avatar is required
+    if (!avatarLocalPath) {
+        throw new ApiError(400, "Avatar file is required");
     }
 
-    // now ye process tym lega
-    const avatar=await uploadOnCloudinary(avatarLocalPath)
-    const coverImage=await uploadOnCloudinary(coverImageLocalPath)
+// Upload avatar to Cloudinary
+    const avatar = await uploadOnCloudinary(avatarLocalPath);
 
-    // agr avatar nhi h
-    if(!avatar){
-        throw new ApiError(400,"Avatar file is required")
-    }
+// Cover image is optional
+    const coverImage = coverImageLocalPath
+    ? await uploadOnCloudinary(coverImageLocalPath)
+    : null;
 
-    const user=await User.create({
-        fullName,
-        avatar: avatar.url,
-        coverImage: coverImage?.url  || "",
-        email,
-        password,
-        username: username.toLowerCase()
-    })
+    if (!avatar) {
+        throw new ApiError(400, "Avatar upload failed");
+}
+
+const user = await User.create({
+    fullName,
+    avatar: avatar.url,
+    coverImage: coverImage?.url || "",
+    email,
+    password,
+    username: username.toLowerCase()
+});
+
     // if user successfully bna hai to mongodb hr entry ke saath ._id lgejegi
 
     // .select ki ki select krna

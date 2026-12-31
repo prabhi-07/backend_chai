@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { registerUser } from "../controllers/user.controller.js";
 
-import {upload} from "../middlewares/muler.middleware.js"
+import {upload} from "../middlewares/multer.middlewares.js"
 
 const router=Router()
 
